@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { StationExplorer } from '@/features/stations/StationExplorer';
 import { InterchangeNavigator } from '@/features/interchange/InterchangeNavigator';
+import { AssistantPanel } from '@/features/assistant/AssistantPanel';
 import { AppShell, type NavTabId } from '@/components/layout';
 import { Badge, Button, Card, LoadingSkeleton, type CardTone } from '@/components/ui';
 import { useLanguage, type TranslationKey } from '@/context/LanguageContext';
@@ -125,7 +126,7 @@ const DEFAULT_PANELS: Record<NavTabId, ComponentType<FeatureSlotProps>> = {
   interchange: InterchangeNavigator,
   shuttles: createDefaultSlot('shuttles'),
   fare: createDefaultSlot('fare'),
-  assistant: createDefaultSlot('assistant'),
+  assistant: AssistantPanel,
 };
 
 export interface DashboardProps {
