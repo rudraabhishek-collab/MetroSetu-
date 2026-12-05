@@ -9,6 +9,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { StationExplorer } from '@/features/stations/StationExplorer';
+import { ShuttleDiscovery } from '@/features/shuttles/ShuttleDiscovery';
 import { InterchangeNavigator } from '@/features/interchange/InterchangeNavigator';
 import { AssistantPanel } from '@/features/assistant/AssistantPanel';
 import { AppShell, type NavTabId } from '@/components/layout';
@@ -117,6 +118,10 @@ function createDefaultSlot(tabId: NavTabId): ComponentType<FeatureSlotProps> {
   return DefaultSlotComponent;
 }
 
+function ShuttleSlot({ onNavigate }: FeatureSlotProps) {
+  return <ShuttleDiscovery onFallbackToAutoFare={() => onNavigate('fare')} />;
+}
+
 /**
  * Modular slot registry so each developer can swap in a `React.lazy(() => import(...))`
  * feature panel independently without editing AppShell or sibling slots.
@@ -124,7 +129,7 @@ function createDefaultSlot(tabId: NavTabId): ComponentType<FeatureSlotProps> {
 const DEFAULT_PANELS: Record<NavTabId, ComponentType<FeatureSlotProps>> = {
   stations: StationExplorer,
   interchange: InterchangeNavigator,
-  shuttles: createDefaultSlot('shuttles'),
+  shuttles: ShuttleSlot,
   fare: createDefaultSlot('fare'),
   assistant: AssistantPanel,
 };
