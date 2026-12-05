@@ -18,6 +18,8 @@ import {
   LoadingSkeleton,
 } from '@/components/ui';
 import { useLanguage } from '@/context/LanguageContext';
+import { SnapSpeakPanel } from '@/features/multimodal/SnapSpeakPanel';
+import type { ConfirmedExtractionPayload } from '@/features/multimodal/ExtractionConfirmModal';
 import { MessageBubble, type AssistantChatMessage } from './MessageBubble';
 
 interface SamplePromptChip {
@@ -286,6 +288,27 @@ export function AssistantPanel({ onNavigate, onFeatureAction }: AssistantPanelPr
     onNavigate?.(navTab);
   };
 
+  const handleSnapSpeakConfirm = (payload: ConfirmedExtractionPayload) => {
+    if (payload.transcript) {
+      setQueryText(payload.transcript);
+    }
+    if (payload.target === 'station_search') {
+      handleActionSelect('stations', 'stations', {
+        stationQuery: payload.stationName ?? payload.transcript,
+      });
+      return;
+    }
+    if (payload.target === 'auto_fare') {
+      handleActionSelect('fare', 'fare', {
+        quotedFareInr: payload.meterFareInr,
+      });
+      return;
+    }
+    handleActionSelect('complaint', 'fare', {
+      quotedFareInr: payload.meterFareInr,
+    });
+  };
+
   return (
     <div className="space-y-4">
       <Card tone="purple" padding="lg">
@@ -370,6 +393,8 @@ export function AssistantPanel({ onNavigate, onFeatureAction }: AssistantPanelPr
           </form>
         </div>
       </Card>
+
+      <SnapSpeakPanel onApplyConfirmed={handleSnapSpeakConfirm} disabled={!isOnline} />
 
       <div aria-live="polite" className="space-y-3">
         {messages.length === 0 && !isLoading && !errorState ? (
