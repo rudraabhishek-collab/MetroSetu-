@@ -2,6 +2,8 @@ export type MetroLine = 'pink' | 'purple' | 'aqua';
 
 export type OperationalStatus = 'operational' | 'delayed' | 'closed' | 'maintenance';
 
+export type PinkLineStationStatus = 'operational' | 'skipped' | 'unverified';
+
 export type SupportedLanguage = 'en' | 'mr' | 'hi';
 
 export interface Station {
@@ -13,6 +15,38 @@ export interface Station {
   isInterchange: boolean;
   facilities: string[];
   lastUpdated: string;
+}
+
+export interface PinkLineStationNames {
+  en: string;
+  mr: string;
+  hi: string;
+}
+
+export interface PinkLineStation {
+  id: string;
+  code: string;
+  sequence: number;
+  names: PinkLineStationNames;
+  status: PinkLineStationStatus;
+  isInterchange: boolean;
+  interchangeLines: MetroLine[];
+  verifiedAlternativeNotes: string | null;
+  lastVerifiedAt: string;
+  source: string;
+}
+
+export interface StationsDatasetResponse {
+  line: 'pink';
+  lineName: string;
+  corridor: string;
+  isLiveTelemetry: false;
+  disclaimer: string;
+  lastVerifiedAt: string;
+  source: string;
+  count: number;
+  totalStations: number;
+  stations: PinkLineStation[];
 }
 
 export interface InterchangeStep {
