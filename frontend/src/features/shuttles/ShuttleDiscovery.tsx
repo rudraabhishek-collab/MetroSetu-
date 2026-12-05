@@ -76,7 +76,7 @@ export function ShuttleDiscovery({ onFallbackToAutoFare }: ShuttleDiscoveryProps
           id="shuttle-discovery-heading"
           className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl"
         >
-          Last-Mile PMPML Shuttle Discovery
+          Last-Mile Shuttle Discovery
         </h2>
         <p className="text-sm text-slate-600">
           Search verified PMPML feeder routes from Pune Metro Pink Line hubs before taking an auto.
