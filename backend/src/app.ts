@@ -1,6 +1,7 @@
 import express, { type NextFunction, type Request, type Response } from 'express';
 import cors from 'cors';
 import { assistantRouter } from './routes/assistant';
+import { fareRouter } from './routes/fare';
 import { healthRouter } from './routes/health';
 import { interchangeRouter } from './routes/interchange';
 import { shuttlesRouter } from './routes/shuttles';
@@ -13,6 +14,7 @@ export function createApp() {
   app.use(express.json({ limit: '16kb' }));
 
   app.use('/api', assistantRouter);
+  app.use('/api', fareRouter);
   app.use('/api', healthRouter);
   app.use('/api', interchangeRouter);
   app.use('/api', shuttlesRouter);
