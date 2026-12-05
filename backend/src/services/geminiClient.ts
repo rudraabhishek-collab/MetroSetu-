@@ -1,4 +1,4 @@
-import { ApiError, GoogleGenAI, Type, type Schema } from '@google/genai';
+import { ApiError, GoogleGenAI, Type, type ContentListUnion, type Schema } from '@google/genai';
 import { z } from 'zod';
 import { env } from '../config/env';
 import { loadInterchangeDataset } from '../routes/interchange';
@@ -228,13 +228,96 @@ export function buildGroundingSystemPrompt(forceRebuild = false): string {
 export interface GenAIModelLike {
   generateContent(params: {
     model: string;
-    contents: string;
+    contents: ContentListUnion;
     config?: Record<string, unknown>;
   }): Promise<{ text?: string }>;
 }
 
 export interface GenAIClientLike {
   models: GenAIModelLike;
+}
+
+export interface GeminiJsonRequestOptions<T> {
+  contents: ContentListUnion;
+  systemInstruction: string;
+  responseSchema: Schema;
+  schema: z.ZodType<T, z.ZodTypeDef, unknown>;
+  timeoutMs?: number;
+  model?: string;
+  apiKey?: string;
+  client?: GenAIClientLike;
+  temperature?: number;
+}
+
+/**
+ * Shared server-side `@google/genai` JSON invocation with timeout, error mapping, and Zod validation.
+ */
+export async function executeGeminiJson<T>(
+  options: GeminiJsonRequestOptions<T>,
+): Promise<T> {
+  const apiKey = options.apiKey ?? env.GEMINI_API_KEY;
+  const model = options.model ?? env.GEMINI_MODEL;
+  const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+
+  if (!options.client && isPlaceholderApiKey(apiKey)) {
+    throw new GeminiUpstreamError('GEMINI_API_KEY is not configured on the server');
+  }
+
+  const client: GenAIClientLike = options.client ?? new GoogleGenAI({ apiKey });
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  const timeoutPromise = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      controller.abort();
+      reject(new GeminiTimeoutError(`Gemini request exceeded ${timeoutMs}ms timeout`));
+    }, timeoutMs);
+  });
+
+  let rawResponseText: string | undefined;
+
+  try {
+    const response = await Promise.race([
+      client.models.generateContent({
+        model,
+        contents: options.contents,
+        config: {
+          systemInstruction: options.systemInstruction,
+          temperature: options.temperature ?? 0.1,
+          responseMimeType: 'application/json',
+          responseSchema: options.responseSchema,
+          abortSignal: controller.signal,
+        },
+      }),
+      timeoutPromise,
+    ]);
+
+    rawResponseText = response?.text;
+  } catch (err) {
+    throw mapUpstreamError(err);
+  } finally {
+    if (timer) {
+      clearTimeout(timer);
+    }
+  }
+
+  if (!rawResponseText || rawResponseText.trim().length === 0) {
+    throw new GeminiInvalidOutputError('Assistant returned an empty response');
+  }
+
+  let parsedJson: unknown;
+  try {
+    parsedJson = JSON.parse(rawResponseText);
+  } catch {
+    throw new GeminiInvalidOutputError('Assistant output was not valid JSON');
+  }
+
+  const validated = options.schema.safeParse(parsedJson);
+  if (!validated.success) {
+    throw new GeminiInvalidOutputError('Assistant output failed schema validation');
+  }
+
+  return validated.data;
 }
 
 export interface GeminiQueryOptions {
@@ -303,80 +386,29 @@ function mapUpstreamError(err: unknown): GeminiServiceError {
 export async function queryGeminiIntent(
   options: GeminiQueryOptions,
 ): Promise<GroundedGeminiIntentResponse> {
-  const apiKey = options.apiKey ?? env.GEMINI_API_KEY;
-  const model = options.model ?? env.GEMINI_MODEL;
-  const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
-
-  if (!options.client && isPlaceholderApiKey(apiKey)) {
-    throw new GeminiUpstreamError('GEMINI_API_KEY is not configured on the server');
-  }
-
-  const client: GenAIClientLike = options.client ?? new GoogleGenAI({ apiKey });
   const systemInstruction = buildGroundingSystemPrompt();
   const userPrompt = options.preferredLanguage
     ? `[Preferred response language: ${options.preferredLanguage}]\nCommuter query: ${options.query}`
     : `Commuter query: ${options.query}`;
 
-  const controller = new AbortController();
-  let timer: ReturnType<typeof setTimeout> | undefined;
-
-  const timeoutPromise = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => {
-      controller.abort();
-      reject(new GeminiTimeoutError(`Gemini request exceeded ${timeoutMs}ms timeout`));
-    }, timeoutMs);
+  const data = await executeGeminiJson({
+    contents: userPrompt,
+    systemInstruction,
+    responseSchema: GEMINI_RESPONSE_JSON_SCHEMA,
+    schema: GeminiIntentResponseSchema,
+    timeoutMs: options.timeoutMs,
+    model: options.model,
+    apiKey: options.apiKey,
+    client: options.client,
   });
 
-  let rawResponseText: string | undefined;
-
-  try {
-    const response = await Promise.race([
-      client.models.generateContent({
-        model,
-        contents: userPrompt,
-        config: {
-          systemInstruction,
-          temperature: 0.1,
-          responseMimeType: 'application/json',
-          responseSchema: GEMINI_RESPONSE_JSON_SCHEMA,
-          abortSignal: controller.signal,
-        },
-      }),
-      timeoutPromise,
-    ]);
-
-    rawResponseText = response?.text;
-  } catch (err) {
-    throw mapUpstreamError(err);
-  } finally {
-    if (timer) {
-      clearTimeout(timer);
-    }
-  }
-
-  if (!rawResponseText || rawResponseText.trim().length === 0) {
-    throw new GeminiInvalidOutputError('Assistant returned an empty response');
-  }
-
-  let parsedJson: unknown;
-  try {
-    parsedJson = JSON.parse(rawResponseText);
-  } catch {
-    throw new GeminiInvalidOutputError('Assistant output was not valid JSON');
-  }
-
-  const validated = GeminiIntentResponseSchema.safeParse(parsedJson);
-  if (!validated.success) {
-    throw new GeminiInvalidOutputError('Assistant output failed schema validation');
-  }
-
   // Enforce deterministic Auto Fare Shield guardrail: fare queries always route to 'fare'.
-  if (validated.data.intent === 'fare_check' && validated.data.targetFeature !== 'fare') {
+  if (data.intent === 'fare_check' && data.targetFeature !== 'fare') {
     return {
-      ...validated.data,
+      ...data,
       targetFeature: 'fare',
     };
   }
 
-  return validated.data;
+  return data;
 }
