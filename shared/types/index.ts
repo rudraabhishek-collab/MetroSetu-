@@ -49,6 +49,87 @@ export interface StationsDatasetResponse {
   stations: PinkLineStation[];
 }
 
+export type TargetInterchangeLine = 'purple' | 'aqua';
+
+export type VerificationStatus = 'verified' | 'unverified';
+
+export interface LocalizedText {
+  en: string;
+  mr: string;
+  hi: string;
+}
+
+export type InterchangeStepType =
+  | 'paid_area_exit'
+  | 'footover_bridge'
+  | 'security_reentry'
+  | 'ticketing'
+  | 'platform_connectivity';
+
+export interface InterchangeTicketing {
+  separateTicketRequired: true;
+  paidAreaContinuous: false;
+  qrRule: LocalizedText;
+  ncmcRule: LocalizedText;
+}
+
+export interface ConnectingLineInfo {
+  line: TargetInterchangeLine;
+  lineNumber: number;
+  name: LocalizedText;
+  corridor: LocalizedText;
+  operator: string;
+  stationLevel: 'underground' | 'elevated' | 'at_grade';
+  platformDetailsStatus: VerificationStatus;
+  guidance: LocalizedText;
+}
+
+export interface DistrictCourtStep {
+  order: number;
+  id: string;
+  type: InterchangeStepType;
+  title: LocalizedText;
+  instruction: LocalizedText;
+  applicableLines: TargetInterchangeLine[];
+  estimatedMinutes?: number;
+  approxDistanceMeters?: number;
+  landmark?: LocalizedText;
+  verificationStatus: VerificationStatus;
+  accessibility: {
+    status: VerificationStatus;
+    note: LocalizedText;
+  };
+}
+
+export interface AccessibilitySummaryItem {
+  id: string;
+  status: VerificationStatus;
+  description: LocalizedText;
+}
+
+export interface DistrictCourtInterchangeResponse {
+  id: 'district-court';
+  stationId: 'pmr-23';
+  stationCode: 'PMR-23';
+  stationNames: LocalizedText;
+  fromLine: 'pink';
+  toLines: TargetInterchangeLine[];
+  selectedTargetLine?: TargetInterchangeLine;
+  estimatedTotalWalkMinutes: number;
+  bridgeDistanceMeters: 150;
+  requiresPaidAreaExit: true;
+  requiresSecurityReentry: true;
+  isLiveTelemetry: false;
+  ticketing: InterchangeTicketing;
+  connectingLines: ConnectingLineInfo[];
+  steps: DistrictCourtStep[];
+  accessibilitySummary: AccessibilitySummaryItem[];
+  unverifiedItems: string[];
+  disclaimer: LocalizedText;
+  lastVerifiedAt: string;
+  source: string;
+}
+
 export interface InterchangeStep {
   order: number;
   instruction: string;
