@@ -1,5 +1,6 @@
-import express from 'express';
+import express, { type NextFunction, type Request, type Response } from 'express';
 import cors from 'cors';
+import { assistantRouter } from './routes/assistant';
 import { healthRouter } from './routes/health';
 import { interchangeRouter } from './routes/interchange';
 import { shuttlesRouter } from './routes/shuttles';
@@ -9,12 +10,29 @@ export function createApp() {
   const app = express();
 
   app.use(cors());
-  app.use(express.json());
+  app.use(express.json({ limit: '16kb' }));
 
+  app.use('/api', assistantRouter);
   app.use('/api', healthRouter);
   app.use('/api', interchangeRouter);
   app.use('/api', shuttlesRouter);
   app.use('/api', stationsRouter);
+
+  app.use((err: unknown, _req: Request, res: Response, next: NextFunction) => {
+    if (
+      typeof err === 'object' &&
+      err !== null &&
+      'type' in err &&
+      (err as { type?: string }).type === 'entity.too.large'
+    ) {
+      res.status(413).json({
+        error: 'Request payload exceeds size limit',
+        code: 'PAYLOAD_TOO_LARGE',
+      });
+      return;
+    }
+    next(err);
+  });
 
   return app;
 }
