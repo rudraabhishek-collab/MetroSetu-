@@ -8,6 +8,7 @@ import {
   TrainFront,
   type LucideIcon,
 } from 'lucide-react';
+import { StationExplorer } from '@/features/stations/StationExplorer';
 import { AppShell, type NavTabId } from '@/components/layout';
 import { Badge, Button, Card, LoadingSkeleton, type CardTone } from '@/components/ui';
 import { useLanguage, type TranslationKey } from '@/context/LanguageContext';
@@ -119,7 +120,7 @@ function createDefaultSlot(tabId: NavTabId): ComponentType<FeatureSlotProps> {
  * feature panel independently without editing AppShell or sibling slots.
  */
 const DEFAULT_PANELS: Record<NavTabId, ComponentType<FeatureSlotProps>> = {
-  stations: createDefaultSlot('stations'),
+  stations: StationExplorer,
   interchange: createDefaultSlot('interchange'),
   shuttles: createDefaultSlot('shuttles'),
   fare: createDefaultSlot('fare'),
