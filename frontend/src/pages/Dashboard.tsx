@@ -11,6 +11,7 @@ import {
 import { StationExplorer } from '@/features/stations/StationExplorer';
 import { ShuttleDiscovery } from '@/features/shuttles/ShuttleDiscovery';
 import { InterchangeNavigator } from '@/features/interchange/InterchangeNavigator';
+import { AutoFareShield } from '@/features/fare/AutoFareShield';
 import { AssistantPanel } from '@/features/assistant/AssistantPanel';
 import { AppShell, type NavTabId } from '@/components/layout';
 import { Badge, Button, Card, LoadingSkeleton, type CardTone } from '@/components/ui';
@@ -126,11 +127,15 @@ function ShuttleSlot({ onNavigate }: FeatureSlotProps) {
  * Modular slot registry so each developer can swap in a `React.lazy(() => import(...))`
  * feature panel independently without editing AppShell or sibling slots.
  */
+function FarePanel() {
+  return <AutoFareShield />;
+}
+
 const DEFAULT_PANELS: Record<NavTabId, ComponentType<FeatureSlotProps>> = {
   stations: StationExplorer,
   interchange: InterchangeNavigator,
   shuttles: ShuttleSlot,
-  fare: createDefaultSlot('fare'),
+  fare: FarePanel,
   assistant: AssistantPanel,
 };
 

@@ -178,6 +178,42 @@ export interface FareBreakdown {
   tariffSource: string;
 }
 
+export interface FareCalculateRequest {
+  distanceKm: number;
+  quotedFareInr?: number;
+  isNight?: boolean;
+  luggageItems?: number;
+}
+
+export interface FareComparison {
+  quotedFareInr: number;
+  differenceInr: number;
+  overchargePercentage: number;
+  isOvercharged: boolean;
+}
+
+export interface AutoFareTariffMeta {
+  effectiveFrom: string;
+  source: string;
+  nightWindow: string;
+}
+
+export interface AutoFareResult {
+  distanceKm: number;
+  baseFareInr: number;
+  additionalDistanceKm: number;
+  distanceFareInr: number;
+  nightSurchargeInr: number;
+  luggageFeeInr: number;
+  totalEstimatedFareInr: number;
+  comparison: FareComparison | null;
+  currency: 'INR';
+  isNight: boolean;
+  luggageItems: number;
+  tariff: AutoFareTariffMeta;
+  disclaimer: string;
+}
+
 export type CommuterIntent =
   | 'station_status'
   | 'interchange'
