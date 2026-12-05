@@ -9,6 +9,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { StationExplorer } from '@/features/stations/StationExplorer';
+import { InterchangeNavigator } from '@/features/interchange/InterchangeNavigator';
 import { AppShell, type NavTabId } from '@/components/layout';
 import { Badge, Button, Card, LoadingSkeleton, type CardTone } from '@/components/ui';
 import { useLanguage, type TranslationKey } from '@/context/LanguageContext';
@@ -121,7 +122,7 @@ function createDefaultSlot(tabId: NavTabId): ComponentType<FeatureSlotProps> {
  */
 const DEFAULT_PANELS: Record<NavTabId, ComponentType<FeatureSlotProps>> = {
   stations: StationExplorer,
-  interchange: createDefaultSlot('interchange'),
+  interchange: InterchangeNavigator,
   shuttles: createDefaultSlot('shuttles'),
   fare: createDefaultSlot('fare'),
   assistant: createDefaultSlot('assistant'),
